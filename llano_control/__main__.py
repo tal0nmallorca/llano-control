@@ -31,7 +31,8 @@ def capture(node, seconds):
 def main():
     parser = argparse.ArgumentParser(description="Llano Control: RGB, interfaz y diagnóstico")
     sub = parser.add_subparsers(dest="cmd")
-    sub.add_parser("gui")
+    gui_cmd = sub.add_parser("gui")
+    gui_cmd.add_argument("--minimized", action="store_true")
     sub.add_parser("probe")
     sub.add_parser("power-off", help="Power off the cooler; stop the GUI first when using shutdown hooks")
     sub.add_parser("self-test", help="Check bundled GUI dependencies without accessing USB")
@@ -60,7 +61,7 @@ def main():
             capture(a.node, a.seconds)
         else:
             from .gui import run
-            return run()
+            return run(minimized=getattr(a, "minimized", False))
     except (OSError, ValueError, KeyError, TypeError) as e:
         print(f"Error: {e}", file=sys.stderr); return 1
     return 0

@@ -48,8 +48,9 @@ class Gauge(Gtk.DrawingArea):
         ext=cr.text_extents(title); cr.move_to(x-ext.width/2,height-9); cr.show_text(title)
 
 class App(Gtk.Application):
-    def __init__(self):
+    def __init__(self, minimized=False):
         super().__init__(application_id='io.github.llanocontrol.App')
+        self.minimized = minimized
         self.connect('activate', self.on_activate)
         self.connect('shutdown', self.cleanup_tray)
 
@@ -127,7 +128,7 @@ class App(Gtk.Application):
         rpm=self.panel(right,'RPM Mode')
         self.fields['mode']=self.combo(MODES); self.fields['mode'].set_visible(False); rpm.append(self.fields['mode'])
         modes=Gtk.Grid(column_spacing=8,row_spacing=8,column_homogeneous=True); rpm.append(modes); self.mode_buttons={}
-        for i,(key,title) in enumerate([('Low','AI Low'),('Medium','AI Medium'),('High','AI High'),('Custom','Custom'),('Manual','Manual')]):
+        for i,(key,title) in enumerate([('Low','AI Low'),('Medium','AI Medium'),('High','AI High'),('LLM Balanced','LLM Balanced'),('Custom','Custom'),('Manual','Manual')]):
             button=ui_i18n.button(Gtk.ToggleButton,label=tr(title)); button.set_size_request(-1,52)
             button.connect('clicked',self.choose_mode,key); self.mode_buttons[key]=button; modes.attach(button,i%3,i//3,1,1)
         self.mode_range=self.label('','muted'); rpm.append(self.mode_range)
@@ -189,9 +190,13 @@ class App(Gtk.Application):
         self.profiles.connect('changed',self.select_profile)
         self.refresh_profiles(); self.refresh(); self.tick()
         self.win.connect("map",self.window_mapped)
-        self.startup_pending=True
+        self.startup_pending=getattr(self,'minimized',False)
         self.start_tray()
-        self.startup_timer=GLib.timeout_add_seconds(8,self.finish_startup)
+        if self.startup_pending:
+            self.startup_timer=GLib.timeout_add_seconds(8,self.finish_startup)
+        else:
+            self.startup_timer=None
+            self.win.present()
 
     def hardware_busy(self):
         return self.fan_busy or self.rgb_busy or self.power_busy
@@ -294,6 +299,9 @@ class App(Gtk.Application):
         now=time.monotonic()
         if now<controller.next_due:return
         temp,source=control_temperature(controller.profile,sample)
+        if temp is None and controller.profile.get('temperature_source')=='gpu' and any('NVIDIA en reposo' in e for e in sample.get('errors',())):
+            self.fan_status.set_text(tr('GPU en reposo: esperando lectura para reanudar control.'))
+            return
         controller.temperature_label=source+' · '+fmt(temp)+' °C'
         try:job=controller.plan(temp,now)
         except ValueError as error:
@@ -414,7 +422,7 @@ class App(Gtk.Application):
         for key,button in self.mode_buttons.items(): button.set_active(key==mode)
         self.fields['rpm'].set_sensitive(mode=='Manual')
         curve=AI_CURVES.get(mode)
-        self.mode_range.set_text(f'{curve[0][1]}–{curve[-1][1]} RPM · 30–90 °C' if curve else '')
+        self.mode_range.set_text(f'{curve[0][1]}–{curve[-1][1]} RPM · {curve[0][0]}–{curve[-1][0]} °C' if curve else '')
         self.curve.set_sensitive(mode=='Custom')
         self.graph.queue_draw()
 
@@ -740,14 +748,14 @@ class App(Gtk.Application):
                 # Desktop Exec quoting follows the desktop-entry specification.
                 escaped=str(launcher).replace('\\','\\\\').replace('"','\\"').replace('`','\\`').replace('$','\\$').replace('%','%%')
                 path.parent.mkdir(parents=True,exist_ok=True)
-                path.write_text('[Desktop Entry]\nType=Application\nName=Llano Control\nExec="'+escaped+'" gui\nTerminal=false\n')
+                path.write_text('[Desktop Entry]\nType=Application\nName=Llano Control\nExec="'+escaped+'" gui --minimized\nTerminal=false\n')
             else: path.unlink(missing_ok=True)
         except OSError as e: self.message.set_text(tr(str(e)))
 
-def run():
+def run(minimized=False):
     from gi.repository import Gdk
     Gtk.init()
     if Gdk.Display.get_default() is None:
         print('No hay sesión gráfica disponible. Ejecuta la GUI dentro de Wayland/X11.', file=sys.stderr)
         return 1
-    return App().run([sys.argv[0]])
+    return App(minimized=minimized).run([sys.argv[0]])

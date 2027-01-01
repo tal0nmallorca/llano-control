@@ -192,6 +192,7 @@ ES = {'V12 Ultra Laptop Cooler': 'Base refrigeradora V12 Ultra',
  'AI Low': 'IA baja',
  'AI Medium': 'IA media',
  'AI High': 'IA alta',
+ 'LLM Balanced': 'LLM equilibrado',
  'Custom': 'Personalizado',
  'Low': 'Bajo',
  'Medium': 'Medio',
@@ -210,19 +211,31 @@ EN.update({'RPM mostradas: objetivos estimados, no tacómetro.': 'Displayed RPM:
 EN.update({'Encender Llano': 'Power on Llano', 'Apagar Llano': 'Power off Llano', 'Control general: ventilador, RGB y pantalla.': 'Device power: fan, RGB and display.', 'Control automático pausado. Pulsa Aplicar modo para reanudar.': 'Automatic control paused. Click Apply mode to resume.', 'Cambiando encendido general…': 'Changing device power…', 'Llano encendido · estado USB confirmado.': 'Llano powered on · USB state confirmed.', 'Llano apagado · estado USB confirmado.': 'Llano powered off · USB state confirmed.', 'No se pudo confirmar el encendido: ': 'Could not confirm power state: '})
 EN.update({'Encender/apagar Llano':'Toggle Llano power'})
 EN.update({'Apagado':'Off','Encendido':'On','Estado confirmado; no se pudo guardar la posición.':'State confirmed; could not save the position.','Posición recordada; estado del dispositivo sin confirmar.':'Remembered position; device state not confirmed.'})
-EN.update({'Temperatura para las RPM': 'Temperature for RPM control', 'GPU de control': 'GPU for control', 'GPU más caliente disponible': 'Hottest available GPU', 'CPU + GPU usa la mayor temperatura disponible.': 'CPU + GPU uses the highest available temperature.', 'Manual según temperatura · RPM como máximo': 'Temperature-based Manual · RPM as maximum', 'GPU no disponible': 'GPU unavailable', 'CPU + GPU · máxima': 'CPU + GPU · maximum', 'CPU · GPU sin temperatura': 'CPU · GPU temperature unavailable', 'GPU · CPU sin temperatura': 'GPU · CPU temperature unavailable'})
+EN.update({'Temperatura para las RPM': 'Temperature for RPM control', 'GPU de control': 'GPU for control', 'GPU más caliente disponible': 'Hottest available GPU', 'CPU + GPU usa la mayor temperatura disponible.': 'CPU + GPU uses the highest available temperature.', 'Manual según temperatura · RPM como máximo': 'Temperature-based Manual · RPM as maximum', 'GPU no disponible': 'GPU unavailable', 'CPU + GPU · máxima': 'CPU + GPU · maximum', 'CPU · GPU sin temperatura': 'CPU · GPU temperature unavailable', 'GPU · CPU sin temperatura': 'GPU · CPU temperature unavailable', 'GPU en reposo: esperando lectura para reanudar control.': 'GPU asleep: waiting for reading to resume fan control.'})
 _PATTERN = re.compile('|'.join(re.escape(key) for key in sorted(EN, key=len, reverse=True)))
 
 def settings_path():
     return Path(os.environ.get('XDG_CONFIG_HOME', str(Path.home()/'.config'))) / 'llano-control/settings.json'
 
+def default_language():
+    for var in ('LC_ALL', 'LC_MESSAGES', 'LANG'):
+        locale = os.environ.get(var, '').strip().lower()
+        if not locale:
+            continue
+        if locale.startswith('es'):
+            return 'es'
+        if locale.startswith('en'):
+            return 'en'
+        break
+    return 'es'
+
 def load_language():
     try:
         data = json.loads(settings_path().read_text())
         value = data.get('language') if isinstance(data, dict) else None
-        return value if value in ('es', 'en') else 'es'
+        return value if value in ('es', 'en') else default_language()
     except (OSError, ValueError):
-        return 'es'
+        return default_language()
 
 def save_language(language):
     if language not in ('es', 'en'):

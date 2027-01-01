@@ -32,3 +32,14 @@ class FanUITests(unittest.TestCase):
             App.fan_finished(app,controller,None,None)
         idle.assert_called_once_with(callback,True)
         self.assertIsNone(app.pending_hardware_action)
+    def test_sleeping_nvidia_keeps_gpu_controller_active(self):
+        profile=copy.deepcopy(DEFAULT['profiles']['Equilibrado'])
+        profile['mode']='Low'; profile['temperature_source']='gpu'
+        controller=FanController(profile)
+        app=SimpleNamespace(fan_controller=controller,hardware_busy=lambda:False,
+                            executor=Mock(),fan_status=Mock(),update_hardware_buttons=Mock())
+        App.drive_fan(app,{'cpu':{'temp':60},'gpus':[],'errors':['NVIDIA en reposo: no se consulta para evitar despertarla']})
+        self.assertTrue(controller.active)
+        self.assertFalse(getattr(app,'fan_busy',False))
+        app.executor.submit.assert_not_called()
+        app.fan_status.set_text.assert_called_once()
