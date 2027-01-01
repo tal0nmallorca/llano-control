@@ -22,8 +22,10 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual(i18n.t('Solid Color','es'),'Color fijo')
         self.assertEqual(EFFECTS[0],'Solid Color')
     def test_persistence_and_invalid_settings(self):
-        with tempfile.TemporaryDirectory() as folder, patch.dict('os.environ',XDG_CONFIG_HOME=folder):
+        with tempfile.TemporaryDirectory() as folder, patch.dict('os.environ',XDG_CONFIG_HOME=folder,LANG='C',LC_ALL='',LC_MESSAGES=''):
             self.assertEqual(i18n.load_language(),'es')
+            with patch.dict('os.environ',LANG='en_US.UTF-8'):
+                self.assertEqual(i18n.load_language(),'en')
             i18n.save_language('en')
             self.assertEqual(i18n.load_language(),'en')
             path=i18n.settings_path()

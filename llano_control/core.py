@@ -5,11 +5,12 @@ import os
 from pathlib import Path
 import tempfile
 
-MODES = ("Manual", "Low", "Medium", "High", "Custom")
+MODES = ("Manual", "Low", "Medium", "High", "LLM Balanced", "Custom")
 AI_CURVES = {
     "Low": ((30, 300), (90, 1000)),
     "Medium": ((30, 600), (90, 2000)),
     "High": ((30, 1000), (90, 2800)),
+    "LLM Balanced": ((30, 300), (50, 400), (60, 600), (70, 900), (80, 1200), (90, 1600), (95, 2200)),
 }
 
 def effective_curve(profile):

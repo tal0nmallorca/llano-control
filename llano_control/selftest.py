@@ -17,9 +17,16 @@ def run():
     # GTK3 must stay in a separate process, exactly as the tray helper does.
     code = '''import gi, cairo
  gi.require_version('Gtk','3.0')
- gi.require_version('AyatanaAppIndicator3','0.1')
- from gi.repository import Gtk, AyatanaAppIndicator3
- print('GTK3 tray dependencies OK')
+ try:
+  gi.require_version('AyatanaAppIndicator3','0.1')
+  from gi.repository import Gtk, AyatanaAppIndicator3
+ except ValueError:
+  try:
+   from PyQt6 import QtWidgets
+  except ImportError:
+   gi.require_version('AppIndicator3','0.1')
+   from gi.repository import Gtk, AppIndicator3
+ print('GTK3/Qt6 tray dependencies OK')
 '''.replace('\n ', '\n')
     subprocess.run([sys.executable, '-c', code], check=True, timeout=15)
     if os.environ.get('LLANO_TEST_DISPLAY') == '1':

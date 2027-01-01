@@ -62,7 +62,7 @@ class RPMStepTests(unittest.TestCase):
 class AIModeTests(unittest.TestCase):
     def test_requested_ranges_and_steps(self):
         from llano_control.core import effective_curve
-        for mode,limits in [('Low',(300,1000)),('Medium',(600,2000)),('High',(1000,2800))]:
+        for mode,limits in [('Low',(300,1000)),('Medium',(600,2000)),('High',(1000,2800)),('LLM Balanced',(300,2200))]:
             p=copy.deepcopy(DEFAULT['profiles']['Equilibrado']); p['mode']=mode
             preview=Preview()
             self.assertEqual(preview.calculate(p,0),limits[0])
